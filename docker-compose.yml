@@ -1,0 +1,36 @@
+services:
+  v2raya:
+    image: localhost/v2raya-exp:latest
+    container_name: v2raya-exp
+    userns_mode: keep-id
+    user: "0:0"
+    devices:
+      - "/dev/net/tun:/dev/net/tun"
+    cap_add: [NET_ADMIN, NET_RAW]
+    sysctls:
+      net.ipv4.ping_group_range: "${LAB_GID} ${LAB_GID}"
+    environment:
+      V2RAYA_NFTABLES_SUPPORT: "on"
+    volumes:
+      - ./v2raya-config:/etc/v2raya:Z
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-2017}:2017"
+      - "${SSH_BIND_IP:-127.0.0.1}:${SSH_PORT:-2222}:22"
+  ubuntu:
+    image: ${UBUNTU_IMAGE:-localhost/ubuntu24-exp:base}
+    container_name: ubuntu24-exp
+    hostname: ${CONTAINER_HOSTNAME:?run scripts/start.sh}
+    userns_mode: "container:v2raya-exp"
+    user: "0:0"
+    environment:
+      LAB_USER: ${LAB_USER:?run scripts/start.sh}
+      LAB_UID: ${LAB_UID:?run scripts/start.sh}
+      LAB_GID: ${LAB_GID:?run scripts/start.sh}
+      LAB_HOME: ${LAB_HOME:?run scripts/start.sh}
+    network_mode: "service:v2raya"
+    depends_on: [v2raya]
+    devices:
+      - "nvidia.com/gpu=all"
+    volumes:
+      - "${LAB_HOME}:${LAB_HOME}:rw"
+      - ./ubuntu24-exp-config/ssh:/etc/lab-hostkeys:ro,Z

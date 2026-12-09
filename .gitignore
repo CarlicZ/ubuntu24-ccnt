@@ -1,0 +1,14 @@
+ubuntu24-exp-config/
+v2raya-config/
+.env
+.env.*
+!.env.example
+authorized_keys
+.ssh/
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.tar
+*.tar.*
+*.part
