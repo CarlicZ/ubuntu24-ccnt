@@ -13,7 +13,7 @@ mkdir -p "$dest"
 exec 9>"$dest/.backup-images.lock"
 flock -n 9 || { echo '已有备份正在运行' >&2; exit 1; }
 stamp=$(date +%Y%m%d)
-image=ubuntu24-exp
+image=ubuntu24-ccnt
 file="$dest/$image-$stamp.tar"
 ref="localhost/$image:$stamp"
 printf '正在为 %s 创建快照…\n' "$image" >&2
@@ -38,4 +38,4 @@ for ((i=0; i<${#archives[@]}-keep; i++)); do
   printf '已删除旧归档 %s\n' "${archives[i]}"
 done
 
-printf 'Compose 的 .env 中填写：UBUNTU_IMAGE=localhost/ubuntu24-exp:%s\n' "$stamp"
+printf 'Compose 的 .env 中填写：UBUNTU_IMAGE=localhost/ubuntu24-ccnt:%s\n' "$stamp"

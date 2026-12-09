@@ -5,9 +5,9 @@ export LAB_USER=$(id -un) LAB_UID=$(id -u) LAB_GID=$(id -g)
 export LAB_HOME=$(getent passwd "$LAB_UID" | cut -d: -f6)
 export CONTAINER_HOSTNAME="${CONTAINER_HOSTNAME:-$(hostname)container}"
 [[ $LAB_UID != 0 && -d $LAB_HOME ]]
-install -d -m 700 ubuntu24-exp-config/ssh
+install -d -m 700 ubuntu24-ccnt-config/ssh
 for type in rsa ecdsa ed25519; do
-  key="ubuntu24-exp-config/ssh/ssh_host_${type}_key"
+  key="ubuntu24-ccnt-config/ssh/ssh_host_${type}_key"
   [[ -f $key ]] || ssh-keygen -q -t "$type" -N "" -f "$key"
 done
 # 使用 podman-compose 所用的 dotenv 语法，不执行 .env 中的 shell 代码。
@@ -21,7 +21,12 @@ if [[ -n $UBUNTU_IMAGE ]]; then
     exit 1
   fi
 else
-  podman build -t localhost/ubuntu24-exp:base .
+  cuda_deb="$HOME/backup_2/downloads/cuda-repo-ubuntu2404-13-0-local_13.0.2-580.95.05-1_amd64.deb"
+  build_args=()
+  if [[ -f $cuda_deb ]]; then
+    build_args+=(--volume "$cuda_deb:/tmp/ccnt-cuda-local.deb:ro")
+  fi
+  podman build "${build_args[@]}" -t localhost/ubuntu24-ccnt:base .
 fi
 proxy='docker.io/mzz2017/v2raya@sha256:696548ca1cd1cc9fc9f047377a3b40e4d36bf93d42f70adc0855726bb352157c'
 podman image exists "$proxy" || podman pull "$proxy"

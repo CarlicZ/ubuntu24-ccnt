@@ -8,7 +8,7 @@ services:
       - "/dev/net/tun:/dev/net/tun"
     cap_add: [NET_ADMIN, NET_RAW]
     sysctls:
-      net.ipv4.ping_group_range: "${LAB_GID} ${LAB_GID}"
+      - "net.ipv4.ping_group_range=${LAB_GID} ${LAB_GID}"
     environment:
       V2RAYA_NFTABLES_SUPPORT: "on"
     volumes:
@@ -17,8 +17,8 @@ services:
       - "127.0.0.1:${PANEL_PORT:-2017}:2017"
       - "${SSH_BIND_IP:-127.0.0.1}:${SSH_PORT:-2222}:22"
   ubuntu:
-    image: ${UBUNTU_IMAGE:-localhost/ubuntu24-exp:base}
-    container_name: ubuntu24-exp
+    image: ${UBUNTU_IMAGE:-localhost/ubuntu24-ccnt:base}
+    container_name: ubuntu24-ccnt
     hostname: ${CONTAINER_HOSTNAME:?run scripts/start.sh}
     userns_mode: "container:v2raya-exp"
     user: "0:0"
@@ -33,4 +33,4 @@ services:
       - "nvidia.com/gpu=all"
     volumes:
       - "${LAB_HOME}:${LAB_HOME}:rw"
-      - ./ubuntu24-exp-config/ssh:/etc/lab-hostkeys:ro,Z
+      - ./ubuntu24-ccnt-config/ssh:/etc/lab-hostkeys:ro,Z
