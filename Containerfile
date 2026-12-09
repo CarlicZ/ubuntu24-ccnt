@@ -4,7 +4,8 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 COPY scripts/install-tailscale.sh /usr/local/sbin/install-tailscale.sh
 RUN sh /usr/local/sbin/install-tailscale.sh
 COPY scripts/install-cuda.sh /usr/local/sbin/install-cuda.sh
-RUN sh /usr/local/sbin/install-cuda.sh
-ENV PATH="/usr/local/cuda-13.0/bin:${PATH}"
+ARG CUDA_PACKAGE_VERSION=online
+RUN sh /usr/local/sbin/install-cuda.sh "$CUDA_PACKAGE_VERSION"
+ENV PATH="/usr/local/cuda/bin:${PATH}"
 COPY scripts/init-user.sh /usr/local/sbin/init-user
 ENTRYPOINT ["/bin/bash", "/usr/local/sbin/init-user"]

@@ -13,3 +13,5 @@ id_ed25519*
 *.tar.*
 *.part
 .git/
+
+/downloads/

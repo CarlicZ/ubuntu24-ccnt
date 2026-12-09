@@ -1,7 +1,7 @@
 services:
   v2raya:
-    image: localhost/v2raya-exp:latest
-    container_name: v2raya-exp
+    image: ${CCNT_RESOLVED_V2RAYA_IMAGE:-docker.io/mzz2017/v2raya:latest}
+    container_name: v2raya-ccnt
     userns_mode: keep-id
     user: "0:0"
     devices:
@@ -14,13 +14,13 @@ services:
     volumes:
       - ./v2raya-config:/etc/v2raya:Z
     ports:
-      - "127.0.0.1:${PANEL_PORT:-2017}:2017"
-      - "${SSH_BIND_IP:-127.0.0.1}:${SSH_PORT:-2222}:22"
+      - "127.0.0.1:${V2RAYA_PANEL_PORT:-22002}:2017"
+      - "${SSH_BIND_IP:-127.0.0.1}:${SSH_PORT:-22001}:22"
   ubuntu:
-    image: ${UBUNTU_IMAGE:-localhost/ubuntu24-ccnt:base}
+    image: ${CCNT_RESOLVED_IMAGE:-docker.io/smcbaq/ubuntu24-ccnt:1.0}
     container_name: ubuntu24-ccnt
     hostname: ${CONTAINER_HOSTNAME:?run scripts/start.sh}
-    userns_mode: "container:v2raya-exp"
+    userns_mode: "container:v2raya-ccnt"
     user: "0:0"
     environment:
       LAB_USER: ${LAB_USER:?run scripts/start.sh}
@@ -34,3 +34,4 @@ services:
     volumes:
       - "${LAB_HOME}:${LAB_HOME}:rw"
       - ./ubuntu24-ccnt-config/ssh:/etc/lab-hostkeys:ro,Z
+      - /data:/data:rw

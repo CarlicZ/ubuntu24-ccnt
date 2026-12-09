@@ -6,20 +6,66 @@
 - **自己的网络代理**：配套的 v2rayA 和 Ubuntu 共享容器网络，可通过个人面板配置透明代理。默认只在宿主机回环地址开放 SSH 和面板。
 - **方便迁移**：系统环境可备份为镜像，个人文件、SSH 主机密钥和代理配置单独保存。
 
-## 第一次使用
+## 第一次部署：下载镜像并运行
 
-宿主机需已配置 rootless Podman、podman-compose 和 NVIDIA CDI。准备好自己的 SSH 公钥授权，并向管理员确认可用的 SSH 和面板端口。在自己的项目副本中运行：
+**1. 在实验室服务器上检查环境。** 用自己的普通账号执行：
 
 ```bash
-# 多人共用服务器时，换成分配给你的端口
-printf 'SSH_PORT=22002\nPANEL_PORT=32002\n' >> .env
-./scripts/start.sh
-ssh -p 22002 "$(id -un)"@127.0.0.1
+podman info --format 'rootless={{.Host.Security.Rootless}}'
+podman-compose version
+nvidia-ctk cdi list
+test -c /dev/net/tun && echo 'TUN 设备可用'
+loginctl show-user "$(id -un)" -p Linger
 ```
 
-在宿主机打开 `http://127.0.0.1:32002` 管理代理。需要安装软件时，从宿主机运行 `podman exec -it --user 0 ubuntu24-ccnt bash`。容器里修改 home 文件会直接影响宿主机上的同一份文件。
+预期看到 `rootless=true`、`nvidia.com/gpu=all` 和 `Linger=yes`。linger 让用户的 systemd 管理器在退出 SSH 后继续运行。若显示 `Linger=no`，请**联系管理员**在宿主机执行以下命令，将 `alice` 换成需要部署的账号，然后重新检查：
 
-使用 AI 部署时，请它按 [AGENTS.md](AGENTS.md) 执行。远程连接、复用备份镜像和故障排查见[构建注意事项](docs/构建注意事项.md)。
+```bash
+sudo loginctl enable-linger alice
+loginctl show-user alice -p Linger
+```
+
+**按需启用 Podman API socket。** 本项目使用的 `podman-compose` 直接调用 Podman CLI。若使用需要 API 的客户端，在宿主机以部署容器的普通用户执行：
+
+```bash
+systemctl --user enable --now podman.socket
+systemctl --user is-active podman.socket
+```
+
+输出 `active` 表示 socket 已监听，默认路径为 `$XDG_RUNTIME_DIR/podman/podman.sock`。若只需在本次会话启动，可执行 `systemctl --user start podman.socket`。
+
+**2. 下载项目和镜像。** 在宿主机执行。已有项目副本时直接进入该目录。
+
+```bash
+git clone https://github.com/CarlicZ/ubuntu24-ccnt.git
+cd ubuntu24-ccnt
+podman pull docker.io/smcbaq/ubuntu24-ccnt:1.0
+podman pull docker.io/mzz2017/v2raya:latest
+```
+
+**3. 准备登录并启动。** 将笔记本公钥追加到宿主机账号的 `~/.ssh/authorized_keys`。已经通过该文件授权的公钥可直接复用。首次部署可使用默认镜像；已有 `.env` 的用户应核对其中的镜像选择。脚本为 SSH 和面板自动分配端口，并写入 `SSH_PORT` 和 `V2RAYA_PANEL_PORT`。
+
+```bash
+./scripts/start.sh
+podman port v2raya-ccnt
+podman inspect ubuntu24-ccnt --format '{{.ImageName}}'
+podman exec --user "$(id -un)" ubuntu24-ccnt nvcc --version
+podman exec --user "$(id -un)" ubuntu24-ccnt nvidia-smi -L
+```
+
+**4. 登录并配置代理。** 以下假设宿主机账号为 `alice@node148`，实际分配的 SSH 和面板端口为 22001、22002。请替换为自己的账号和脚本输出的端口。在笔记本执行：
+
+```bash
+ssh -J alice@node148 -p 22001 alice@127.0.0.1
+# 另开笔记本终端，为面板建立隧道
+ssh -N -L 127.0.0.1:12017:127.0.0.1:22002 alice@node148
+```
+
+打开 `http://127.0.0.1:12017`，设置个人面板账号，导入节点并启用透明代理。在容器内执行 `curl --noproxy '*' https://api.ipify.org` 核对节点出口。在宿主机本地也可以直接运行 `ssh -p 22001 "$(id -un)"@127.0.0.1` 登录。
+
+**5. 管理和备份。** 在宿主机运行 `podman exec -it --user 0 ubuntu24-ccnt bash` 进入容器 root shell。运行 `./scripts/backup-images.sh` 备份 Ubuntu 系统。真实 home、`ubuntu24-ccnt-config/ssh/`、`v2raya-config/` 和其他挂载目录需要单独备份。
+
+AI 部署指引见 [AGENTS.md](AGENTS.md)，故障排查见[构建注意事项](docs/构建注意事项.md)。
 
 ## 进阶使用
 
@@ -29,10 +75,11 @@ ssh -p 22002 "$(id -un)"@127.0.0.1
 
 | 变量 | 默认值 | 用途 |
 |---|---|---|
-| `UBUNTU_IMAGE` | 留空 | 留空时按 Containerfile 构建 `localhost/ubuntu24-ccnt:base`。填写本地已有的完整镜像标签可跳过构建。已导出的同名 shell 变量优先于 `.env`。 |
+| `UBUNTU_IMAGE` | `docker.io/smcbaq/ubuntu24-ccnt:1.0` | 显式设为空时按 Containerfile 构建 `localhost/ubuntu24-ccnt:base`。填写本地已有的完整镜像标签可跳过构建。已导出的同名 shell 变量优先于 `.env`。 |
+| `V2RAYA_IMAGE` | `docker.io/mzz2017/v2raya:latest` | 可指定本地或 Docker Hub 镜像。显式留空时使用 Containerfile.v2raya 从上游镜像构建本地版本。 |
 | `SSH_BIND_IP` | `127.0.0.1` | SSH 在宿主机上监听的地址。需要内网直连时，填宿主机实际的内网 IP。 |
-| `SSH_PORT` | `2222` | 宿主机的 SSH 入口端口，转发到容器的 22 端口。 |
-| `PANEL_PORT` | `2017` | 宿主机的 v2rayA 面板端口，固定监听在回环地址。 |
+| `SSH_PORT` | 自动分配 | 宿主机的 SSH 入口端口，转发到容器的 22 端口。 |
+| `V2RAYA_PANEL_PORT` | 自动分配 | 宿主机的 v2rayA 面板端口，固定监听在回环地址。 |
 | `CONTAINER_HOSTNAME` | 宿主机名后接 `container` | 传给启动脚本，设置 SSH 登录后看到的 Ubuntu 主机名。 |
 | `KEEP_BACKUPS` | `3` | 传给备份脚本，设置保留的每日 Ubuntu 归档数；同日再次备份会覆盖当天归档。 |
 
@@ -44,3 +91,13 @@ KEEP_BACKUPS=7 ./scripts/backup-images.sh
 ```
 
 启动脚本会从当前宿主机账号读取 `LAB_USER`、`LAB_UID`、`LAB_GID` 和 `LAB_HOME`，用于初始化容器用户和挂载 home，无需手动填写。
+
+默认从 Docker Hub 使用 `docker.io/smcbaq/ubuntu24-ccnt:1.0` 和`docker.io/mzz2017/v2raya:latest`。首次启动可直接运行 `./scripts/start.sh`；显式设置 `UBUNTU_IMAGE=` 可切换到源码构建。
+
+启动时从 22001–22999 为 SSH 和面板分别选择空闲 TCP 端口，写入项目 .env。再次启动优先沿用有效配置；SSH 默认从 22001 开始，面板取另一个空闲端口。自动范围耗尽时，按提示在 .env 手动指定两个不同的空闲端口（1024–65535）。
+
+### CUDA 安装包
+
+仅在 `UBUNTU_IMAGE=` 触发 Ubuntu 本地构建时，启动脚本查询 NVIDIA 最新 CUDA 13.x，为 Ubuntu 24.04 amd64 下载本地仓库包到项目的 `downloads/`。同版本复用缓存；新版本在下一次构建时下载。使用已有 Ubuntu 镜像或只构建 v2rayA 时不会下载 CUDA。
+
+需要固定版本或离线使用现有安装包时，在项目 `.env` 设置 `CUDA_INSTALLER=/绝对路径/cuda-repo-ubuntu2404-…_amd64.deb`，也支持相对项目根目录的路径。安装包只读挂载，缓存排除在 Git 和构建上下文之外。直接执行 podman build 且未挂载安装包时，由构建容器通过官方 APT 源选择最新 CUDA 13.x。
