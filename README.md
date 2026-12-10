@@ -63,7 +63,7 @@ ssh -N -L 127.0.0.1:12017:127.0.0.1:22002 alice@node148
 
 打开 `http://127.0.0.1:12017`，设置个人面板账号，导入节点并启用透明代理。在容器内执行 `curl --noproxy '*' https://api.ipify.org` 核对节点出口。在宿主机本地也可以直接运行 `ssh -p 22001 "$(id -un)"@127.0.0.1` 登录。
 
-**5. 管理和备份。** 在宿主机运行 `podman exec -it --user 0 ubuntu24-ccnt bash` 进入容器 root shell。运行 `./scripts/backup-images.sh` 备份 Ubuntu 系统。真实 home、`ubuntu24-ccnt-config/ssh/`、`v2raya-config/` 和其他挂载目录需要单独备份。
+**5. 管理和备份。** 新版源码构建的镜像内置 sudo。SSH 登录后运行 `sudo -n id -u`，输出 `0` 表示当前用户可以免密管理容器。使用原版 1.0 时，可在宿主机运行 `podman exec -it --user 0 ubuntu24-ccnt bash` 进入容器 root shell。运行 `./scripts/backup-images.sh` 备份 Ubuntu 系统。真实 home、`ubuntu24-ccnt-config/ssh/`、`v2raya-config/` 和其他挂载目录需要单独备份。
 
 AI 部署指引见 [AGENTS.md](AGENTS.md)，故障排查见[构建注意事项](docs/构建注意事项.md)。
 

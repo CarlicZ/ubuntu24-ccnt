@@ -13,5 +13,6 @@ if id "$LAB_USER" >/dev/null 2>&1; then
 else
   useradd -M -u "$LAB_UID" -g "$group" -d "$LAB_HOME" -s /bin/bash "$LAB_USER"
 fi
+usermod -aG sudo "$LAB_USER"
 mkdir -p /run/sshd
 exec /usr/sbin/sshd -D -e -h /etc/lab-hostkeys/ssh_host_rsa_key -h /etc/lab-hostkeys/ssh_host_ecdsa_key -h /etc/lab-hostkeys/ssh_host_ed25519_key -o PermitRootLogin=no -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no -o AuthorizedKeysFile=.ssh/authorized_keys
