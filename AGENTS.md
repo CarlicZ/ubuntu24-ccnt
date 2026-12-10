@@ -10,4 +10,4 @@
 
 交付时记录实际镜像标签、SSH 和面板端口、已验证的功能及未通过的项目。提交前检查 Git 暂存清单，排除 .env、两个配置目录、密钥和镜像归档。
 
-默认从 Docker Hub 使用 `docker.io/smcbaq/ubuntu24-ccnt:1.0` 和`docker.io/mzz2017/v2raya:latest`。首次启动可直接运行 `./scripts/start.sh`；显式设置 `UBUNTU_IMAGE=` 可切换到源码构建。
+默认从 Docker Hub 使用 `docker.io/smcbaq/ubuntu24-ccnt:1.1` 和`docker.io/mzz2017/v2raya:latest`。首次启动可直接运行 `./scripts/start.sh`；显式设置 `UBUNTU_IMAGE=` 可切换到源码构建。

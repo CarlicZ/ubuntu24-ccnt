@@ -39,7 +39,7 @@ systemctl --user is-active podman.socket
 ```bash
 git clone https://github.com/CarlicZ/ubuntu24-ccnt.git
 cd ubuntu24-ccnt
-podman pull docker.io/smcbaq/ubuntu24-ccnt:1.0
+podman pull docker.io/smcbaq/ubuntu24-ccnt:1.1
 podman pull docker.io/mzz2017/v2raya:latest
 ```
 
@@ -63,7 +63,7 @@ ssh -N -L 127.0.0.1:12017:127.0.0.1:22002 alice@node148
 
 打开 `http://127.0.0.1:12017`，设置个人面板账号，导入节点并启用透明代理。在容器内执行 `curl --noproxy '*' https://api.ipify.org` 核对节点出口。在宿主机本地也可以直接运行 `ssh -p 22001 "$(id -un)"@127.0.0.1` 登录。
 
-**5. 管理和备份。** 新版源码构建的镜像内置 sudo。SSH 登录后运行 `sudo -n id -u`，输出 `0` 表示当前用户可以免密管理容器。使用原版 1.0 时，可在宿主机运行 `podman exec -it --user 0 ubuntu24-ccnt bash` 进入容器 root shell。运行 `./scripts/backup-images.sh` 备份 Ubuntu 系统。真实 home、`ubuntu24-ccnt-config/ssh/`、`v2raya-config/` 和其他挂载目录需要单独备份。
+**5. 管理和备份。** 默认的 1.1 镜像内置 sudo。SSH 登录后运行 `sudo -n id -u`，输出 `0` 表示当前用户可以免密管理容器。使用原版 1.0 时，可在宿主机运行 `podman exec -it --user 0 ubuntu24-ccnt bash` 进入容器 root shell。运行 `./scripts/backup-images.sh` 备份 Ubuntu 系统。真实 home、`ubuntu24-ccnt-config/ssh/`、`v2raya-config/` 和其他挂载目录需要单独备份。
 
 AI 部署指引见 [AGENTS.md](AGENTS.md)，故障排查见[构建注意事项](docs/构建注意事项.md)。
 
@@ -75,7 +75,7 @@ AI 部署指引见 [AGENTS.md](AGENTS.md)，故障排查见[构建注意事项](
 
 | 变量 | 默认值 | 用途 |
 |---|---|---|
-| `UBUNTU_IMAGE` | `docker.io/smcbaq/ubuntu24-ccnt:1.0` | 显式设为空时按 Containerfile 构建 `localhost/ubuntu24-ccnt:base`。填写本地已有的完整镜像标签可跳过构建。已导出的同名 shell 变量优先于 `.env`。 |
+| `UBUNTU_IMAGE` | `docker.io/smcbaq/ubuntu24-ccnt:1.1` | 显式设为空时按 Containerfile 构建 `localhost/ubuntu24-ccnt:base`。填写本地已有的完整镜像标签可跳过构建。已导出的同名 shell 变量优先于 `.env`。 |
 | `V2RAYA_IMAGE` | `docker.io/mzz2017/v2raya:latest` | 可指定本地或 Docker Hub 镜像。显式留空时使用 Containerfile.v2raya 从上游镜像构建本地版本。 |
 | `SSH_BIND_IP` | `127.0.0.1` | SSH 在宿主机上监听的地址。需要内网直连时，填宿主机实际的内网 IP。 |
 | `SSH_PORT` | 自动分配 | 宿主机的 SSH 入口端口，转发到容器的 22 端口。 |
@@ -92,7 +92,7 @@ KEEP_BACKUPS=7 ./scripts/backup-images.sh
 
 启动脚本会从当前宿主机账号读取 `LAB_USER`、`LAB_UID`、`LAB_GID` 和 `LAB_HOME`，用于初始化容器用户和挂载 home，无需手动填写。
 
-默认从 Docker Hub 使用 `docker.io/smcbaq/ubuntu24-ccnt:1.0` 和`docker.io/mzz2017/v2raya:latest`。首次启动可直接运行 `./scripts/start.sh`；显式设置 `UBUNTU_IMAGE=` 可切换到源码构建。
+默认从 Docker Hub 使用 `docker.io/smcbaq/ubuntu24-ccnt:1.1` 和`docker.io/mzz2017/v2raya:latest`。首次启动可直接运行 `./scripts/start.sh`；显式设置 `UBUNTU_IMAGE=` 可切换到源码构建。
 
 启动时从 22001–22999 为 SSH 和面板分别选择空闲 TCP 端口，写入项目 .env。再次启动优先沿用有效配置；SSH 默认从 22001 开始，面板取另一个空闲端口。自动范围耗尽时，按提示在 .env 手动指定两个不同的空闲端口（1024–65535）。
 

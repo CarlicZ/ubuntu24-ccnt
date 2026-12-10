@@ -36,7 +36,7 @@ ensure_image() {
   fi
 }
 
-UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE docker.io/smcbaq/ubuntu24-ccnt:1.0)
+UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE docker.io/smcbaq/ubuntu24-ccnt:1.1)
 V2RAYA_IMAGE=$(image_setting V2RAYA_IMAGE docker.io/mzz2017/v2raya:latest)
 if [[ -n $UBUNTU_IMAGE ]]; then
   ensure_image "$UBUNTU_IMAGE"

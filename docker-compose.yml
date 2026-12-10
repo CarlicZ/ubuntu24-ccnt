@@ -17,7 +17,7 @@ services:
       - "127.0.0.1:${V2RAYA_PANEL_PORT:-22002}:2017"
       - "${SSH_BIND_IP:-127.0.0.1}:${SSH_PORT:-22001}:22"
   ubuntu:
-    image: ${CCNT_RESOLVED_IMAGE:-docker.io/smcbaq/ubuntu24-ccnt:1.0}
+    image: ${CCNT_RESOLVED_IMAGE:-docker.io/smcbaq/ubuntu24-ccnt:1.1}
     container_name: ubuntu24-ccnt
     hostname: ${CONTAINER_HOSTNAME:?run scripts/start.sh}
     userns_mode: "container:v2raya-ccnt"
