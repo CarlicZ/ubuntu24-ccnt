@@ -36,9 +36,48 @@ ensure_image() {
   fi
 }
 
-UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE docker.io/smcbaq/ubuntu24-ccnt:1.1)
+ensure_shared_ubuntu() (
+  local dir=$1 image=$2 archive="$1/ubuntu24-ccnt-1.1.tar" tmp
+  local share=${dir%/*} path
+  for path in "$share" "$dir"; do
+    if [[ ! -d $path || ! -r $path || ! -w $path || ! -x $path || $(stat -c %a "$path") != 1777 ]]; then
+      printf '请管理员创建共享目录并检查两级权限：sudo mkdir -p %q && sudo chmod 1777 %q %q\n' "$dir" "$share" "$dir" >&2
+      return 1
+    fi
+  done
+
+  # 锁定目录，避免多个账号首次启动时重复下载或读到未完成的归档。
+  exec 8<"$dir"
+  flock -x 8
+  if [[ -e $archive || -L $archive ]]; then
+    if podman image exists "$image"; then return 0; fi
+    if [[ ! -f $archive || -L $archive || ! -r $archive ]]; then
+      printf '请检查共享镜像文件及读取权限：%s\n' "$archive" >&2
+      return 1
+    fi
+    printf '正在导入共享镜像 %s\n' "$archive"
+    if ! podman load -i "$archive" || ! podman image exists "$image"; then
+      printf '共享归档导入失败或缺少标签 %s，请检查 %s。\n' "$image" "$archive" >&2
+      return 1
+    fi
+    return 0
+  fi
+
+  ensure_image "$image"
+  printf '正在将 %s 保存到 %s\n' "$image" "$archive"
+  tmp=$(mktemp "$dir/.ubuntu24-ccnt-1.1.XXXXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  podman save --format docker-archive "$image" > "$tmp" || return 1
+  chmod 0644 "$tmp"
+  mv -T -- "$tmp" "$archive"
+)
+
+default_ubuntu=docker.io/smcbaq/ubuntu24-ccnt:1.1
+UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE "$default_ubuntu")
 V2RAYA_IMAGE=$(image_setting V2RAYA_IMAGE docker.io/mzz2017/v2raya:latest)
-if [[ -n $UBUNTU_IMAGE ]]; then
+if [[ $UBUNTU_IMAGE == "$default_ubuntu" ]]; then
+  ensure_shared_ubuntu /data/share/podman-image "$UBUNTU_IMAGE"
+elif [[ -n $UBUNTU_IMAGE ]]; then
   ensure_image "$UBUNTU_IMAGE"
 else
   installer=$(image_setting CUDA_INSTALLER "")
