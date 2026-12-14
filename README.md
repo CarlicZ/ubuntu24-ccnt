@@ -49,6 +49,10 @@ sudo mkdir -p /data/share/podman-image && sudo chmod 1777 /data/share /data/shar
 
 启动脚本使用 `/data/share/podman-image/ubuntu24-ccnt-1.1.tar` 共享 Ubuntu 镜像。当前账号已有 `docker.io/smcbaq/ubuntu24-ccnt:1.1` 时直接复用，归档缺失时自动导出。当前账号没有该标签时，先从共享归档导入，只有两处都没有才从 Docker Hub 拉取并保存。v2rayA 仍按账号单独检查和拉取。
 
+默认版本仍为 `1.1`。同一仓库的版本标签（如 `1.2`、`2.0.1`、`v2.0-rc1`）分别保存为 `ubuntu24-ccnt-<标签>.tar`，不会覆盖旧版。要切换版本，请在 `UBUNTU_IMAGE` 中指定完整镜像名和已发布的标签。
+
+宿主机安装 `pv` 后，交互式终端会显示共享镜像导入和导出的进度。导出按镜像大小估算，导入显示归档读取进度，读完后仍需等待 Podman 处理完成。未安装 `pv` 时可正常启动。
+
 请由可信账号首次生成归档。共享目录允许所有人创建文件，镜像标签本身不能证明来源。归档损坏或缺少完整标签时，脚本会停止并提示检查。
 
 **3. 准备登录并启动。** 将笔记本公钥追加到宿主机账号的 `~/.ssh/authorized_keys`。已经通过该文件授权的公钥可直接复用。首次部署可使用默认镜像；已有 `.env` 的用户应核对其中的镜像选择。脚本为 SSH 和面板自动分配端口，并写入 `SSH_PORT` 和 `V2RAYA_PANEL_PORT`。
@@ -100,7 +104,7 @@ KEEP_BACKUPS=7 ./scripts/backup-images.sh
 
 启动脚本会从当前宿主机账号读取 `LAB_USER`、`LAB_UID`、`LAB_GID` 和 `LAB_HOME`，用于初始化容器用户和挂载 home，无需手动填写。
 
-已有 `.env` 指定其他镜像时，可运行 `UBUNTU_IMAGE=docker.io/smcbaq/ubuntu24-ccnt:1.1 ./scripts/start.sh` 单次使用共享镜像。其他标签和源码构建均不依赖共享目录。
+已有 `.env` 指定其他镜像时，可运行 `UBUNTU_IMAGE=docker.io/smcbaq/ubuntu24-ccnt:1.1 ./scripts/start.sh` 单次使用共享镜像。`latest`、其他仓库、本地快照和源码构建均不依赖共享目录。
 
 启动时从 22001–22999 为 SSH 和面板分别选择空闲 TCP 端口，写入项目 .env。再次启动优先沿用有效配置；SSH 默认从 22001 开始，面板取另一个空闲端口。自动范围耗尽时，按提示在 .env 手动指定两个不同的空闲端口（1024–65535）。
 

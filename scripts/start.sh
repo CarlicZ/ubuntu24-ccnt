@@ -36,8 +36,17 @@ ensure_image() {
   fi
 }
 
+load_archive() {
+  if [[ -t 2 ]] && command -v pv >/dev/null; then
+    pv -pterb "$1" | podman load --quiet
+  else
+    podman load -i "$1"
+  fi
+}
+
 ensure_shared_ubuntu() (
-  local dir=$1 image=$2 archive="$1/ubuntu24-ccnt-1.1.tar" tmp
+  local dir=$1 image=$2 tmp size
+  local archive="$dir/ubuntu24-ccnt-${image##*:}.tar"
   local share=${dir%/*} path
   for path in "$share" "$dir"; do
     if [[ ! -d $path || ! -r $path || ! -w $path || ! -x $path || $(stat -c %a "$path") != 1777 ]]; then
@@ -56,7 +65,7 @@ ensure_shared_ubuntu() (
       return 1
     fi
     printf '正在导入共享镜像 %s\n' "$archive"
-    if ! podman load -i "$archive" || ! podman image exists "$image"; then
+    if ! load_archive "$archive" || ! podman image exists "$image"; then
       printf '共享归档导入失败或缺少标签 %s，请检查 %s。\n' "$image" "$archive" >&2
       return 1
     fi
@@ -65,17 +74,22 @@ ensure_shared_ubuntu() (
 
   ensure_image "$image"
   printf '正在将 %s 保存到 %s\n' "$image" "$archive"
-  tmp=$(mktemp "$dir/.ubuntu24-ccnt-1.1.XXXXXXXX")
+  tmp=$(mktemp "$dir/.${archive##*/}.XXXXXXXX")
   trap 'rm -f -- "$tmp"' EXIT
-  podman save --format docker-archive "$image" > "$tmp" || return 1
+  if [[ -t 2 ]] && command -v pv >/dev/null &&
+     size=$(podman image inspect --format '{{.Size}}' "$image") && [[ $size =~ ^[1-9][0-9]*$ ]]; then
+    podman save --quiet --format docker-archive "$image" | pv -pterb -s "$size" > "$tmp" || return 1
+  else
+    podman save --format docker-archive "$image" > "$tmp" || return 1
+  fi
   chmod 0644 "$tmp"
   mv -T -- "$tmp" "$archive"
 )
 
-default_ubuntu=docker.io/smcbaq/ubuntu24-ccnt:1.1
-UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE "$default_ubuntu")
+ubuntu_repo=docker.io/smcbaq/ubuntu24-ccnt
+UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE "$ubuntu_repo:1.1")
 V2RAYA_IMAGE=$(image_setting V2RAYA_IMAGE docker.io/mzz2017/v2raya:latest)
-if [[ $UBUNTU_IMAGE == "$default_ubuntu" ]]; then
+if [[ $UBUNTU_IMAGE =~ ^"$ubuntu_repo":v?[0-9]+([.][0-9]+)*([_-][a-zA-Z0-9_.-]+)?$ ]]; then
   ensure_shared_ubuntu /data/share/podman-image "$UBUNTU_IMAGE"
 elif [[ -n $UBUNTU_IMAGE ]]; then
   ensure_image "$UBUNTU_IMAGE"
