@@ -1,0 +1,11 @@
+[Unit]
+Description=Portainer socket for rootless Podman UID %i
+
+[Socket]
+ListenStream=/var/lib/ccnt-portainer/sockets/%i.sock
+SocketMode=0600
+DirectoryMode=0700
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

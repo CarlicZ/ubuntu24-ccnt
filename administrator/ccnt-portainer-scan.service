@@ -1,0 +1,12 @@
+[Unit]
+Description=Register new rootless Podman sockets in Portainer
+After=network-online.target podman-restart.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/ccnt-portainer/start.py --scan
+UMask=0077
+TimeoutStartSec=1h
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=read-only

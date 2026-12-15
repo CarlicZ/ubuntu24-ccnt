@@ -1,0 +1,19 @@
+services:
+  portainer:
+    image: docker.io/portainer/portainer-ce:lts
+    container_name: ccnt-portainer
+    restart: unless-stopped
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges
+    ports:
+      - "127.0.0.1:9443:9443"
+    command:
+      - --admin-password-file=/bootstrap/password
+      - --sslcert=/bootstrap/server.crt
+      - --sslkey=/bootstrap/server.key
+    volumes:
+      - /var/lib/ccnt-portainer/data:/data:rw
+      - /var/lib/ccnt-portainer/bootstrap:/bootstrap:ro
+      - /var/lib/ccnt-portainer/sockets:/podman:ro

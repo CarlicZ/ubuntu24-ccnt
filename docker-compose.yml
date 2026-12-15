@@ -27,7 +27,7 @@ services:
       LAB_UID: ${LAB_UID:?run scripts/start.sh}
       LAB_GID: ${LAB_GID:?run scripts/start.sh}
       LAB_HOME: ${LAB_HOME:?run scripts/start.sh}
-      # 由 v2rayA 透明代理处理流量，显式覆盖宿主机或镜像的代理变量。
+      # 由 v2rayA 透明代理处理流量，显式覆盖宿主机或镜像的默认代理变量。
       http_proxy: ""
       https_proxy: ""
       all_proxy: ""
@@ -41,4 +41,4 @@ services:
     volumes:
       - "${LAB_HOME}:${LAB_HOME}:rw"
       - ./ubuntu24-ccnt-config/ssh:/etc/lab-hostkeys:ro,Z
-      - /data:/data:rw
+      - /data:/data:rw # 实验室机器默认都有的硬盘路径

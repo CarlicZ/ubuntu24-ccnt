@@ -16,8 +16,12 @@ stamp=$(date +%Y%m%d)
 image=ubuntu24-ccnt
 file="$dest/$image-$stamp.tar"
 ref="localhost/$image:$stamp"
-printf '正在为 %s 创建快照…\n' "$image" >&2
-podman commit --pause=true "$image" "$ref"
+printf '正在暂停 %s 并将当前文件系统压平为单层镜像…\n' "$image" >&2
+podman commit --pause=true --squash "$image" "$ref"
+if [[ $(podman image inspect --format '{{len .RootFS.Layers}}' "$ref") != 1 ]]; then
+  echo '镜像压平验证失败，已停止导出。' >&2
+  exit 1
+fi
 size=$(podman image inspect --format '{{.Size}}' "$ref")
 printf '正在导出 %s（进度按镜像大小估算）\n' "$ref" >&2
 podman save "$ref" | pv -pterb -s "$size" > "$file.part"

@@ -44,9 +44,10 @@ load_archive() {
   fi
 }
 
-ensure_shared_ubuntu() (
+ensure_shared_image() (
   local dir=$1 image=$2 tmp size
-  local archive="$dir/ubuntu24-ccnt-${image##*:}.tar"
+  local name_tag=${image##*/}
+  local archive="$dir/${name_tag/:/-}.tar"
   local share=${dir%/*} path
   for path in "$share" "$dir"; do
     if [[ ! -d $path || ! -r $path || ! -w $path || ! -x $path || $(stat -c %a "$path") != 1777 ]]; then
@@ -86,11 +87,14 @@ ensure_shared_ubuntu() (
   mv -T -- "$tmp" "$archive"
 )
 
+shared_dir=/data/share/podman-image
+version_tag='v?[0-9]+([.][0-9]+)*([_-][a-zA-Z0-9_.-]+)?'
 ubuntu_repo=docker.io/smcbaq/ubuntu24-ccnt
+v2raya_repo=docker.io/mzz2017/v2raya
 UBUNTU_IMAGE=$(image_setting UBUNTU_IMAGE "$ubuntu_repo:1.1")
-V2RAYA_IMAGE=$(image_setting V2RAYA_IMAGE docker.io/mzz2017/v2raya:latest)
-if [[ $UBUNTU_IMAGE =~ ^"$ubuntu_repo":v?[0-9]+([.][0-9]+)*([_-][a-zA-Z0-9_.-]+)?$ ]]; then
-  ensure_shared_ubuntu /data/share/podman-image "$UBUNTU_IMAGE"
+V2RAYA_IMAGE=$(image_setting V2RAYA_IMAGE "$v2raya_repo:latest")
+if [[ $UBUNTU_IMAGE =~ ^"$ubuntu_repo":${version_tag}$ ]]; then
+  ensure_shared_image "$shared_dir" "$UBUNTU_IMAGE"
 elif [[ -n $UBUNTU_IMAGE ]]; then
   ensure_image "$UBUNTU_IMAGE"
 else
@@ -103,7 +107,10 @@ else
   UBUNTU_IMAGE=localhost/ubuntu24-ccnt:base
   podman build "${build_args[@]}" -t "$UBUNTU_IMAGE" .
 fi
-if [[ -n $V2RAYA_IMAGE ]]; then
+# v2rayA 的 latest 也作为离线安装包，已有归档由管理员按需更新。
+if [[ $V2RAYA_IMAGE == "$v2raya_repo:latest" || $V2RAYA_IMAGE =~ ^"$v2raya_repo":${version_tag}$ ]]; then
+  ensure_shared_image "$shared_dir" "$V2RAYA_IMAGE"
+elif [[ -n $V2RAYA_IMAGE ]]; then
   ensure_image "$V2RAYA_IMAGE"
 else
   V2RAYA_IMAGE=localhost/v2raya-ccnt:base
